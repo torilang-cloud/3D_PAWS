@@ -34,17 +34,6 @@ def get_date(prompt, minimum_date=None):
                 f"{DATA_DIR}/rain_{date_obj.strftime('%Y_%m_%d')}.dat"
             )
 
-            dfs = []
-            for d in pd.date_range(start_date, end_date):
-                path = f"{DATA_DIR}/rain_{d.strftime('%Y_%m_%d')}.dat"
-                try:
-                    dfs.append(pd.read_csv(path, sep=r"\s+", names=["Date", "Rainfall"]))
-                except:
-                    raise FileNotFoundError
-
-            global df
-            df = pd.concat(dfs, ignore_index=True)
-
             # Read file
             df_date = pd.read_csv(
                 file_path,
@@ -109,14 +98,32 @@ def get_time(prompt, date_obj, df, minimum_position=None):
 # REQUEST START AND END DATES
 # ------------------------------------------------------------
 
-start_date, df1 = get_date(
-    "What is your start date? Enter as YYYY-MM-DD: "
-)
+while True:
+    start_date, df1 = get_date(
+        "What is your start date? Enter as YYYY-MM-DD: "
+    )
 
-end_date, df2 = get_date(
-    "What is your end date? Enter as YYYY-MM-DD: ",
-    minimum_date=start_date
-)
+    end_date, df2 = get_date(
+        "What is your end date? Enter as YYYY-MM-DD: ",
+        minimum_date=start_date
+    )
+
+    #Read every day's file from the start date to the end date
+    dfs = []
+    missing = None
+    for d in pd.date_range(start_date, end_date):
+        path = f"{DATA_DIR}/rain_{d.strftime('%Y_%m_%d')}.dat"
+        try:
+            dfs.append(pd.read_csv(path, sep=r"\s+", names=["Date", "Rainfall"]))
+        except FileNotFoundError:
+            missing = path
+            print("File not found. {path}")
+        break
+
+    if missing is None:
+        df = pd.concat(dfs, ignore_index=True)
+        break
+    break
 
 # ------------------------------------------------------------
 # REQUEST START TIME
@@ -174,8 +181,13 @@ while True:
             )
             if bucket_and_water_weight <= 0:
                 print("Bucket + water weight must be greater than 0.")
+
+            elif (water_weight <= 500 and water_weight > 0):
+                print("Warning: less than 500g of water. Collect more tips for a reliable radius.")
+
             else:
                 break
+        
         except ValueError:
             print("Please enter a valid number.")
 
