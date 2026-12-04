@@ -182,9 +182,6 @@ while True:
             if bucket_and_water_weight <= 0:
                 print("Bucket + water weight must be greater than 0.")
 
-            elif (water_weight <= 500 and water_weight > 0):
-                print("Warning: less than 500g of water. Collect more tips for a reliable radius.")
-
             else:
                 break
         
@@ -208,7 +205,10 @@ while True:
     water_weight = bucket_and_water_weight - empty_bucket_weight
 
     if water_weight <= 0:
-        print("The water weight must be more than zero: check the two weight.")
+        print("The water weight must be more than zero: check the two weights.")
+
+    elif (water_weight <= 500 and water_weight > 0):
+        print("Warning: less than 500g of water. Collect more tips for a reliable radius.")
 
     else:
         break
