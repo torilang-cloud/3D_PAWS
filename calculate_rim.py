@@ -2,13 +2,27 @@ import math
 import re
 import pandas as pd
 import datetime as dt
+import csv
+import os
 
+# ------------------------------------------------------------
+# USER INPUT: Request device ID
+# ------------------------------------------------------------
 
+print("What is your device id?")
+device_id = input()
+
+print("Who is the operator?")
+operator = input()
+
+print("What is the current date?")
+date_of_calculation = input()
 # ------------------------------------------------------------
 # FUNCTION: Request and validate dates
 # ------------------------------------------------------------
 
-DATA_DIR = "/home/pi/data/tests/rain"
+#DATA_DIR = "/home/pi/data/tests/rain"
+DATA_DIR = "/Users/Tori/Desktop/Work_stuff/calculate_rim/rainfall_data"
 
 def get_date(prompt, minimum_date=None):
 
@@ -69,7 +83,7 @@ def get_time(prompt, date_obj, df, minimum_position=None):
 
             # Find first dataframe entry matching date and HH:MM
             search_string = (
-                f"{date_obj.strftime('%Y-%m-%d')}_{time_input}:"
+                f"{date_obj.strftime('%Y-%m-%d')}_{time_input}"
             )
 
             matches = df.index[
@@ -114,15 +128,25 @@ while True:
     for d in pd.date_range(start_date, end_date):
         path = f"{DATA_DIR}/rain_{d.strftime('%Y_%m_%d')}.dat"
         try:
-            dfs.append(pd.read_csv(path, sep=r"\s+", names=["Date", "Rainfall"]))
+            df_day = pd.read_csv(
+            path,
+            sep=r"\s+",
+            names=["Date", "Rainfall"]
+        )
+
+            dfs.append(df_day)
+
         except FileNotFoundError:
             missing = path
             print("File not found. {path}")
-        break
+            break
 
     if missing is None:
         df = pd.concat(dfs, ignore_index=True)
-        break
+
+    else:
+        print("Cannot find {missing}.")
+
     break
 
 # ------------------------------------------------------------
@@ -238,3 +262,31 @@ print(f"Water weight: {water_weight:.2f} g")
 print(f"Grams per tip: {grams_per_tip:.3f} g")
 print(f"Volume per tip: {volume:.3f} mm^3")
 print(f"Calculated radius: {radius:.3f} mm")
+
+dictionary = dict(
+            Device_ID = device_id, 
+            Operator = operator,
+            Date_of_Calculation = date_of_calcaulation,
+            Start_Date_and_Time = start_date_and_time, 
+            End_Date_and_Time = end_date_and_time,  
+            Total_Rainfall = rainfall_sum, 
+            Number_of_Tips = num_tips, 
+            Bucket_Weight = empty_bucket_weight, 
+            Water_Weight = water_weight, 
+            Grams_Per_Tip = grams_per_tip, 
+            Volume = volume, 
+            Radius = radius)
+
+#csv_path = '3d_paws/data/rainfall/'
+csv_path = '/Users/Tori/Desktop/work_stuff/rim_calculations.csv'
+
+fieldnames = ['Device_ID', 'Start_Date_and_Time', 'End_Date_and_Time', 'Total_Rainfall', 'Number_of_Tips', 'Bucket_Weight', 'Water_Weight', 
+            'Grams_Per_Tip', 'Volume', 'Radius']
+
+with open(csv_path, 'a', newline='') as csvfile:
+    writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
+
+    if os.path.getsize(csv_path) == 0:
+        writer.writeheader()
+
+    writer.writerow(dictionary)
