@@ -4,9 +4,17 @@ import pandas as pd
 import datetime as dt
 import csv
 import os
+import sys
 
 # ------------------------------------------------------------
-# USER INPUT: Request device ID
+# Variables
+# ------------------------------------------------------------
+min_grams_per_tip = 5
+max_grams_per_tip = 7.5
+h = 0.2  # Rainfall depth per tip (mm)
+
+# ------------------------------------------------------------
+# USER INPUT: Request device ID, Operator, and Volume per Tip for left and right side. Calculates percent difference
 # ------------------------------------------------------------
 
 print("What is your device id?")
@@ -15,14 +23,23 @@ device_id = input()
 print("Who is the operator?")
 operator = input()
 
-print("What is the current date?")
-date_of_calculation = input()
+print("What is your calculated average volume per tip on the left side?")
+left_volume_per_tip = float(input())
+
+print("What is your calculated average volume per tip on the right side?")
+right_volume_per_tip = float(input())
+
+percent_difference = abs(left_volume_per_tip - right_volume_per_tip) / ((left_volume_per_tip + right_volume_per_tip) / 2)
+
+if percent_difference >= 5:
+    print(f"Warning: {percent_difference}% difference is too high.")
+
 # ------------------------------------------------------------
 # FUNCTION: Request and validate dates
 # ------------------------------------------------------------
 
 #DATA_DIR = "/home/pi/data/tests/rain"
-DATA_DIR = "/Users/Tori/Desktop/Work_stuff/calculate_rim/rainfall_data"
+DATA_DIR = "/Users/Tori/Desktop/work_stuff/calculate_rim/rainfall_data"
 
 def get_date(prompt, minimum_date=None):
 
@@ -68,7 +85,7 @@ def get_date(prompt, minimum_date=None):
 # FUNCTION: Request and validate times
 # ------------------------------------------------------------
 
-def get_time(prompt, date_obj, df, minimum_position=None):
+def get_time(prompt, date_obj, df, minimum_position=None, pick='first'):
 
     while True:
         time_input = input(prompt)
@@ -95,7 +112,7 @@ def get_time(prompt, date_obj, df, minimum_position=None):
                 continue
 
             # Select first matching record
-            position = matches[0]
+            position = matches[0] if pick == "first" else matches[-1]
 
             # Ensure end time is not before start time
             if minimum_position is not None and position < minimum_position:
@@ -138,16 +155,15 @@ while True:
 
         except FileNotFoundError:
             missing = path
-            print("File not found. {path}")
+            print(f"File not found. {path}")
             break
 
     if missing is None:
         df = pd.concat(dfs, ignore_index=True)
+        break
 
     else:
-        print("Cannot find {missing}.")
-
-    break
+        print(f"Cannot find {missing}.")
 
 # ------------------------------------------------------------
 # REQUEST START TIME
@@ -168,7 +184,8 @@ end_date_and_time, df_end_row = get_time(
     "What is your end time? Enter as HH:MM - ",
     end_date,
     df,
-    minimum_position=df_start_row
+    minimum_position=df_start_row,
+    pick = 'last'
 )
 
 
@@ -184,14 +201,11 @@ df_select = df.iloc[df_start_row:df_end_row + 1].copy()
 # ------------------------------------------------------------
 
 rainfall_sum = df_select["Rainfall"].sum()
+num_tips = int(round(rainfall_sum / h))
 
 if rainfall_sum == 0:
     print("No rainfall found.")
     raise SystemExit
-
-else:
-    h = 0.2  # Rainfall depth per tip (mm)
-    num_tips = int(round(rainfall_sum / h))
 
 # ------------------------------------------------------------
 # REQUEST BUCKET WEIGHTS
@@ -231,12 +245,21 @@ while True:
     if water_weight <= 0:
         print("The water weight must be more than zero: check the two weights.")
 
-    elif (water_weight <= 500 and water_weight > 0):
+    elif (water_weight < 500 and water_weight > 0):
         print("Warning: less than 500g of water. Collect more tips for a reliable radius.")
+        raise SystemExit
 
     else:
         break
 
+# ------------------------------------------------------------
+# CALCULATE AVERAGE RATE
+# ------------------------------------------------------------
+
+start_dt = dt.datetime.strptime(start_date_and_time, "%Y-%m-%d_%H:%M")
+end_dt = dt.datetime.strptime(end_date_and_time, "%Y-%m-%d_%H:%M")
+hours = (end_dt - start_dt).total_seconds() / 3600
+avg_rate = num_tips * h / hours if hours > 0 else float("nan")
 
 # ------------------------------------------------------------
 # CALCULATE RADIUS
@@ -244,7 +267,14 @@ while True:
 
 grams_per_tip = water_weight / num_tips
 
-volume = grams_per_tip * 1000
+if not (min_grams_per_tip <= grams_per_tip >= max_grams_per_tip):
+    print(f"Warning: {grams_per_tip:.2f}g per tip is outside the expected {min_grams_per_tip}-{max_grams_per_tip}g range.")
+    sys.exit(1)
+
+
+water_density = 0.998
+
+volume = grams_per_tip / water_density * 1000 
 
 radius = math.sqrt(volume / (math.pi * h))
 
@@ -263,25 +293,31 @@ print(f"Grams per tip: {grams_per_tip:.3f} g")
 print(f"Volume per tip: {volume:.3f} mm^3")
 print(f"Calculated radius: {radius:.3f} mm")
 
+# ------------------------------------------------------------
+# APPEND CSV FILE WITH VALUES
+# ------------------------------------------------------------
+
 dictionary = dict(
             Device_ID = device_id, 
             Operator = operator,
-            Date_of_Calculation = date_of_calcaulation,
+            Date_of_Calculation = dt.date.today(),
             Start_Date_and_Time = start_date_and_time, 
             End_Date_and_Time = end_date_and_time,  
             Total_Rainfall = rainfall_sum, 
+            Average_Rate = avg_rate,
             Number_of_Tips = num_tips, 
-            Bucket_Weight = empty_bucket_weight, 
+            Empty_Bucket_Weight = empty_bucket_weight, 
             Water_Weight = water_weight, 
-            Grams_Per_Tip = grams_per_tip, 
+            Grams_per_Tip = grams_per_tip,
+            Percent_Difference = percent_difference,
             Volume = volume, 
             Radius = radius)
 
 #csv_path = '3d_paws/data/rainfall/'
 csv_path = '/Users/Tori/Desktop/work_stuff/rim_calculations.csv'
 
-fieldnames = ['Device_ID', 'Start_Date_and_Time', 'End_Date_and_Time', 'Total_Rainfall', 'Number_of_Tips', 'Bucket_Weight', 'Water_Weight', 
-            'Grams_Per_Tip', 'Volume', 'Radius']
+fieldnames = ['Device_ID', 'Operator', 'Date_of_Calculation', 'Start_Date_and_Time', 'End_Date_and_Time', 'Total_Rainfall', 'Average_Rate', 
+            'Number_of_Tips', 'Bucket_Weight', 'Water_Weight', 'Grams_Per_Tip', 'Percent_Difference', 'Volume', 'Radius']
 
 with open(csv_path, 'a', newline='') as csvfile:
     writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
