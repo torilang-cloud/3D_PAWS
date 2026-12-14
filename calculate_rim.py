@@ -2,16 +2,31 @@ import math
 import re
 import pandas as pd
 import datetime as dt
-import csv
 import os
 import sys
+from openpyxl import load_workbook
+
+# ------------------------------------------------------------
+# File Paths
+# ------------------------------------------------------------
+
+#DATA_DIR = "/home/pi/data/tests/rain"
+DATA_DIR = "/Users/Tori/Desktop/work_stuff/calculate_rim/rainfall_data"
+
+#workbook_path = '3d_paws/data/rainfall/'
+workbook_path = 'C:/Users/Tori/Desktop/work_stuff/rim_calculations.xlsx'
 
 # ------------------------------------------------------------
 # Variables
 # ------------------------------------------------------------
+
 min_grams_per_tip = 5
 max_grams_per_tip = 7.5
+min_ml_per_tip = 5
+max_ml_per_tip = 6.47
 h = 0.2  # Rainfall depth per tip (mm)
+
+date_of_calculation = dt.date.today()
 
 # ------------------------------------------------------------
 # USER INPUT: Request device ID, Operator, and Volume per Tip for left and right side. Calculates percent difference
@@ -23,13 +38,43 @@ device_id = input()
 print("Who is the operator?")
 operator = input()
 
-print("What is your calculated average volume per tip on the left side?")
-left_volume_per_tip = float(input())
+while True:
+    try:
+        print("What is your calculated average volume per tip in mL on the left side?")
+        left_volume_per_tip = float(input())
 
-print("What is your calculated average volume per tip on the right side?")
-right_volume_per_tip = float(input())
+        if left_volume_per_tip <= 0:
+            print("Average volume per tip must be greater than 0.")
 
-percent_difference = abs(left_volume_per_tip - right_volume_per_tip) / ((left_volume_per_tip + right_volume_per_tip) / 2)
+        elif not (min_ml_per_tip <= left_volume_per_tip <= max_ml_per_tip):
+            print(f"Warning: {left_volume_per_tip:.2f}mL per tip is outside the expected {min_ml_per_tip}-{max_ml_per_tip}mL range.")
+            sys.exit(1)
+
+        else:
+            break
+        
+    except ValueError:
+        print("Please enter a valid number.")
+
+while True:
+    try:
+        print("What is your calculated average volume per tip in mL on the right side?")
+        right_volume_per_tip = float(input())
+
+        if right_volume_per_tip <= 0:
+            print("Average volume per tip must be greater than 0.")
+
+        elif not (min_ml_per_tip <= right_volume_per_tip <= max_ml_per_tip):
+            print(f"Warning: {right_volume_per_tip:.2f}mL per tip is outside the expected {min_ml_per_tip}-{max_ml_per_tip}mL range.")
+            sys.exit(1)
+
+        else:
+            break
+
+    except ValueError:
+        print("Please enter a valid number.")
+
+percent_difference = abs(left_volume_per_tip - right_volume_per_tip) / ((left_volume_per_tip + right_volume_per_tip) / 2) * 100
 
 if percent_difference >= 5:
     print(f"Warning: {percent_difference}% difference is too high.")
@@ -37,9 +82,6 @@ if percent_difference >= 5:
 # ------------------------------------------------------------
 # FUNCTION: Request and validate dates
 # ------------------------------------------------------------
-
-#DATA_DIR = "/home/pi/data/tests/rain"
-DATA_DIR = "/Users/Tori/Desktop/work_stuff/calculate_rim/rainfall_data"
 
 def get_date(prompt, minimum_date=None):
 
@@ -79,7 +121,6 @@ def get_date(prompt, minimum_date=None):
 
         except FileNotFoundError:
             print("File not found.")
-
 
 # ------------------------------------------------------------
 # FUNCTION: Request and validate times
@@ -175,7 +216,6 @@ start_date_and_time, df_start_row = get_time(
     df
 )
 
-
 # ------------------------------------------------------------
 # REQUEST END TIME
 # ------------------------------------------------------------
@@ -187,7 +227,6 @@ end_date_and_time, df_end_row = get_time(
     minimum_position=df_start_row,
     pick = 'last'
 )
-
 
 # ------------------------------------------------------------
 # SELECT DATA BETWEEN START AND END TIMES
@@ -267,7 +306,7 @@ avg_rate = num_tips * h / hours if hours > 0 else float("nan")
 
 grams_per_tip = water_weight / num_tips
 
-if not (min_grams_per_tip <= grams_per_tip >= max_grams_per_tip):
+if not (min_grams_per_tip <= grams_per_tip <= max_grams_per_tip):
     print(f"Warning: {grams_per_tip:.2f}g per tip is outside the expected {min_grams_per_tip}-{max_grams_per_tip}g range.")
     sys.exit(1)
 
@@ -294,35 +333,37 @@ print(f"Volume per tip: {volume:.3f} mm^3")
 print(f"Calculated radius: {radius:.3f} mm")
 
 # ------------------------------------------------------------
-# APPEND CSV FILE WITH VALUES
+# APPEND WORKBOOK FILE WITH VALUES
 # ------------------------------------------------------------
 
 dictionary = dict(
-            Device_ID = device_id, 
-            Operator = operator,
-            Date_of_Calculation = dt.date.today(),
-            Start_Date_and_Time = start_date_and_time, 
-            End_Date_and_Time = end_date_and_time,  
-            Total_Rainfall = rainfall_sum, 
-            Average_Rate = avg_rate,
-            Number_of_Tips = num_tips, 
-            Empty_Bucket_Weight = empty_bucket_weight, 
-            Water_Weight = water_weight, 
-            Grams_per_Tip = grams_per_tip,
-            Percent_Difference = percent_difference,
-            Volume = volume, 
-            Radius = radius)
+            A = device_id, 
+            C = operator,
+            E = date_of_calculation,
+            H = percent_difference,
+            K = start_date_and_time, 
+            N = end_date_and_time,  
+            Q = rainfall_sum, 
+            S = avg_rate,
+            U = num_tips, 
+            W = empty_bucket_weight, 
+            Z = water_weight, 
+            AB = grams_per_tip,
+            AD = volume, 
+            AF = radius)
 
-#csv_path = '3d_paws/data/rainfall/'
-csv_path = '/Users/Tori/Desktop/work_stuff/rim_calculations.csv'
+wb = load_workbook(workbook_path)
+ws = wb.active
 
-fieldnames = ['Device_ID', 'Operator', 'Date_of_Calculation', 'Start_Date_and_Time', 'End_Date_and_Time', 'Total_Rainfall', 'Average_Rate', 
-            'Number_of_Tips', 'Bucket_Weight', 'Water_Weight', 'Grams_Per_Tip', 'Percent_Difference', 'Volume', 'Radius']
+header_rows = 1
 
-with open(csv_path, 'a', newline='') as csvfile:
-    writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
+# First row below the headers where column A is empty
+target_row = next(
+    (r for r in range(header_rows + 1, ws.max_row + 1) if ws.cell(r, 1).value is None),
+    ws.max_row + 1,
+)
 
-    if os.path.getsize(csv_path) == 0:
-        writer.writeheader()
+for col, value in dictionary.items():
+    ws[f"{col}{target_row}"] = value
 
-    writer.writerow(dictionary)
+wb.save(workbook_path)
