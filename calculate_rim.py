@@ -22,8 +22,8 @@ workbook_path = 'C:/Users/Tori/Desktop/work_stuff/rim_calculations.xlsx'
 
 min_grams_per_tip = 5
 max_grams_per_tip = 7.5
-min_ml_per_tip = 5.5
-max_ml_per_tip = 6.5
+min_ml_per_tip = 5
+max_ml_per_tip = 7.5
 h = 0.2  # Rainfall depth per tip (mm)
 
 date_of_calculation = dt.date.today()
@@ -55,7 +55,7 @@ while True:
 
 while True:
     try:
-        print("What is your calculated average volume per tip in mL on the left side?")
+        print("What is your calculated average volume per tip in mL on the left side? Ideal values are between 5.5-6.5 mL.")
         left_volume_per_tip = float(input())
 
         if left_volume_per_tip <= 0:
@@ -73,7 +73,7 @@ while True:
 
 while True:
     try:
-        print("What is your calculated average volume per tip in mL on the right side?")
+        print("What is your calculated average volume per tip in mL on the right side? Ideal values are between 5.5-6.5 mL.")
         right_volume_per_tip = float(input())
 
         if right_volume_per_tip <= 0:
