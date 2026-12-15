@@ -32,11 +32,26 @@ date_of_calculation = dt.date.today()
 # USER INPUT: Request device ID, Operator, and Volume per Tip for left and right side. Calculates percent difference
 # ------------------------------------------------------------
 
-print("What is your device id?")
-device_id = input()
+while True:
+    print("What is your device id?")
+    device_id = input()
 
-print("Who is the operator?")
-operator = input()
+    if device_id == '':
+        print("No input detected.")
+
+    else:
+        break
+
+
+while True:
+    print("Who is the operator?")
+    operator = input()
+
+    if operator == '':
+        print("No input detected.")
+
+    else:
+        break
 
 while True:
     try:
@@ -74,10 +89,12 @@ while True:
     except ValueError:
         print("Please enter a valid number.")
 
-percent_difference = abs(left_volume_per_tip - right_volume_per_tip) / ((left_volume_per_tip + right_volume_per_tip) / 2) * 100
+#Percent difference is the difference divided by the average of the two sides of the bucket.
+percent_difference = abs(left_volume_per_tip - right_volume_per_tip) / ((left_volume_per_tip + right_volume_per_tip) / 2) * 100 
+percent_difference = round(percent_difference, 2)
 
 if percent_difference >= 5:
-    print(f"Warning: {percent_difference}% difference is too high.")
+    print(f"Warning: left and right buckets differe by {percent_difference}%. Rebalance the bucket before calibrating.")
 
 # ------------------------------------------------------------
 # FUNCTION: Request and validate dates
@@ -340,17 +357,19 @@ dictionary = dict(
             A = device_id, 
             C = operator,
             E = date_of_calculation,
-            H = percent_difference,
-            K = start_date_and_time, 
-            N = end_date_and_time,  
-            Q = rainfall_sum, 
-            S = avg_rate,
-            U = num_tips, 
-            W = empty_bucket_weight, 
-            Z = water_weight, 
-            AB = grams_per_tip,
-            AD = volume, 
-            AF = radius)
+            H = left_volume_per_tip,
+            M = right_volume_per_tip,
+            R = percent_difference,
+            W = start_date_and_time, 
+            AA = end_date_and_time,  
+            AE = rainfall_sum, 
+            AH = avg_rate,
+            AK = num_tips, 
+            AN = empty_bucket_weight,
+            AR = water_weight, 
+            AU = grams_per_tip,
+            AX = volume, 
+            BA = radius)
 
 wb = load_workbook(workbook_path)
 ws = wb.active
