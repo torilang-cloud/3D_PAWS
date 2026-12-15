@@ -22,8 +22,8 @@ workbook_path = 'C:/Users/Tori/Desktop/work_stuff/rim_calculations.xlsx'
 
 min_grams_per_tip = 5
 max_grams_per_tip = 7.5
-min_ml_per_tip = 5
-max_ml_per_tip = 6.47
+min_ml_per_tip = 5.5
+max_ml_per_tip = 6.5
 h = 0.2  # Rainfall depth per tip (mm)
 
 date_of_calculation = dt.date.today()
