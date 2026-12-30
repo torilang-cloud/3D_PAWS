@@ -42,7 +42,6 @@ while True:
     else:
         break
 
-
 while True:
     print("Who is the operator?")
     operator = input()
@@ -327,13 +326,11 @@ if not (min_grams_per_tip <= grams_per_tip <= max_grams_per_tip):
     print(f"Warning: {grams_per_tip:.2f}g per tip is outside the expected {min_grams_per_tip}-{max_grams_per_tip}g range.")
     sys.exit(1)
 
-
 water_density = 0.998
 
 volume = grams_per_tip / water_density * 1000 
 
 radius = math.sqrt(volume / (math.pi * h))
-
 
 # ------------------------------------------------------------
 # OUTPUT
@@ -356,20 +353,20 @@ print(f"Calculated radius: {radius:.3f} mm")
 dictionary = dict(
             A = device_id, 
             C = operator,
-            E = date_of_calculation,
-            H = left_volume_per_tip,
-            M = right_volume_per_tip,
-            R = percent_difference,
-            W = start_date_and_time, 
-            AA = end_date_and_time,  
-            AE = rainfall_sum, 
-            AH = avg_rate,
-            AK = num_tips, 
-            AN = empty_bucket_weight,
-            AR = water_weight, 
-            AU = grams_per_tip,
-            AX = volume, 
-            BA = radius)
+            E = str(date_of_calculation),
+            H = str(left_volume_per_tip),
+            M = str(right_volume_per_tip),
+            R = str(percent_difference),
+            W = str(start_date_and_time), 
+            AA = str(end_date_and_time),  
+            AE = str(rainfall_sum), 
+            AH = str(avg_rate),
+            AK = str(num_tips), 
+            AN = str(empty_bucket_weight),
+            AR = str(water_weight), 
+            AU = str(grams_per_tip),
+            AX = str(volume), 
+            BA = str(radius))
 
 wb = load_workbook(workbook_path)
 ws = wb.active
@@ -378,7 +375,7 @@ header_rows = 1
 
 # First row below the headers where column A is empty
 target_row = next(
-    (r for r in range(header_rows + 1, ws.max_row + 1) if ws.cell(r, 1).value is None),
+    (r for r in range(header_rows + 1, ws.max_row + 1) if ws.cell(r=r, column=1).value is None),
     ws.max_row + 1,
 )
 
